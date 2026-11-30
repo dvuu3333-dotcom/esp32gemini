@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ESP32 Camera Gemini AI</title>
+<title>DUYDINH ESP DOMI AI</title>
 <style>
 :root{color-scheme:dark;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
 body{margin:0;background:#10131b;color:#f4f6fb}
@@ -25,7 +25,7 @@ small{color:#aeb8ca}
 <body>
 <main>
   <h1>📷 ESP32 Camera + Gemini</h1>
-  <p>Chụp ảnh bằng ESP32-S3, gửi ảnh qua Bluetooth LE và hỏi Gemini.</p>
+  <p>Chụp ảnh bằng ESP32-S3, gửi ảnh qua BlT LE và hỏi Gemini.</p>
 
   <section class="card">
     <div class="row">
@@ -74,7 +74,7 @@ function status(s){ $("status").textContent=s; }
 $("connect").onclick = async () => {
   try {
     if (!navigator.bluetooth) {
-      throw new Error("Trình duyệt không hỗ trợ Web Bluetooth. Hãy dùng Chrome Android hoặc Chrome/Edge máy tính.");
+      throw new Error("Trình duyệt không hỗ trợ Web Bluetooth. Hãy dùng Chrome Android IOS CÚT hoặc Chrome/Edge máy tính.");
     }
     device = await navigator.bluetooth.requestDevice({
       filters:[{name:"ESP32-CAM-AI"}],
