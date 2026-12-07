@@ -1,2 +1,2 @@
-# esp32gemini
+# eép32geminii
 ESP32 CAMERA GEMINI
