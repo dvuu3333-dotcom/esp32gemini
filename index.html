@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ESP32 Camera Gemini AI</title>
+<style>
+:root{color-scheme:dark;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;--text:#f3f6ff;--muted:#9eacc5;--line:rgba(148,163,184,.18);--cyan:#67e8f9}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;min-height:100vh;color:var(--text);background:linear-gradient(125deg,#050b18,#0a1830 42%,#10112b 72%,#071321);background-size:220% 220%;animation:auroraShift 22s ease-in-out infinite;overflow-x:hidden;position:relative}
+@keyframes auroraShift{0%,100%{background-position:0% 45%}50%{background-position:100% 55%}}
+#snow-layer{position:fixed;top:0;right:0;bottom:0;left:0;width:100%;height:100%;height:100dvh;overflow:hidden;pointer-events:none;z-index:9999!important;isolation:isolate;contain:strict;-webkit-transform:translateZ(0);transform:translateZ(0)}
+.snowflake{display:block;position:absolute;top:-30px;left:var(--x);color:#fff;font-size:var(--size);line-height:1;opacity:var(--alpha);text-shadow:0 0 5px #fff,0 0 13px #bae6fd,0 0 22px #7dd3fc;animation-name:snowFall;animation-duration:var(--duration);animation-timing-function:linear;animation-delay:var(--delay);animation-iteration-count:infinite;will-change:transform;transform:translate3d(0,-10vh,0);-webkit-animation-name:snowFall}
+@keyframes snowFall{0%{transform:translate3d(0,-10vh,0) rotate(0deg)}100%{transform:translate3d(var(--drift),115vh,0) rotate(360deg)}}
+main,header{position:relative;z-index:1}
+.card{position:relative;overflow:hidden;transform:translateY(0);transition:transform .45s cubic-bezier(.2,.8,.2,1),border-color .45s,box-shadow .45s,background .45s;animation:cardEnter .8s both}
+.card:nth-of-type(1){animation-delay:.08s}.card:nth-of-type(2){animation-delay:.18s}.card:nth-of-type(3){animation-delay:.28s}.card:nth-of-type(4){animation-delay:.38s}.card:nth-of-type(5){animation-delay:.48s}
+.card:before{content:"";position:absolute;inset:-1px;background:linear-gradient(115deg,transparent 20%,rgba(103,232,249,.075),rgba(167,139,250,.08),transparent 75%);transform:translateX(-110%);transition:transform .9s;pointer-events:none}
+.card:hover{transform:translateY(-6px);border-color:rgba(103,232,249,.34);box-shadow:0 24px 65px #0006,0 0 28px #38bdf814}
+.card:hover:before{transform:translateX(110%)}
+@keyframes cardEnter{from{opacity:0;transform:translateY(24px) scale(.985);filter:blur(5px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+.logo{animation:logoFloat 5s ease-in-out infinite,logoGlow 4s ease-in-out infinite alternate}
+@keyframes logoFloat{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-5px) rotate(3deg)}}
+@keyframes logoGlow{from{box-shadow:0 8px 25px #22d3ee18}to{box-shadow:0 8px 38px #8b5cf64a}}
+main{width:min(100% - 32px,900px);margin:auto;padding:38px 0 55px}
+header{display:flex;align-items:center;gap:15px;margin-bottom:28px}.logo{display:grid;place-items:center;width:58px;height:58px;border-radius:19px;font-size:27px;background:linear-gradient(135deg,#164e6380,#6d28d980);border:1px solid #67e8f944;box-shadow:0 10px 35px #22d3ee20}
+h1{font-size:clamp(1.55rem,4vw,2.15rem);letter-spacing:-.04em;margin:0;font-weight:800}header p{margin:6px 0 0;color:var(--muted);font-size:.95rem}
+.card{background:linear-gradient(145deg,rgba(21,32,52,.94),rgba(13,22,38,.92));border:1px solid var(--line);border-radius:22px;padding:22px;margin:16px 0;box-shadow:0 18px 55px #0003;backdrop-filter:blur(14px)}
+.card-heading{display:flex;align-items:center;gap:10px;margin-bottom:15px}.step{width:30px;height:30px;display:grid;place-items:center;border-radius:10px;background:#60a5fa22;color:#93c5fd;font-size:.8rem;font-weight:800}h3{font-size:1rem;margin:0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button{border:1px solid transparent;border-radius:13px;padding:12px 17px;min-height:46px;font-size:.92rem;font-weight:750;cursor:pointer;color:#07111f;background:linear-gradient(110deg,#67e8f9,#93c5fd);box-shadow:0 8px 24px #38bdf826;transition:transform .25s ease,filter .25s ease,box-shadow .25s ease;position:relative;overflow:hidden}
+button:hover:not(:disabled){transform:translateY(-3px) scale(1.015);filter:brightness(1.12);box-shadow:0 12px 30px #38bdf83b}button:active:not(:disabled){transform:translateY(0) scale(.975)}button:disabled{opacity:.38;cursor:not-allowed;box-shadow:none}
+#disconnect{color:#dce7fa;background:#94a3b81a;border-color:var(--line);box-shadow:none}#ask{background:linear-gradient(110deg,#a78bfa,#818cf8);color:white;box-shadow:0 8px 24px #8b5cf82e}
+label{display:block;font-size:.9rem;font-weight:700;color:#dbe7fb;margin-bottom:8px}
+input,textarea{display:block;width:100%;padding:14px 15px;border-radius:13px;border:1px solid #94a3b839;background:#050c18b0;color:var(--text);font:inherit;outline:none;margin:0 0 10px}
+input:focus,textarea:focus{border-color:#67e8f9b3;box-shadow:0 0 0 3px #67e8f91a}textarea{min-height:105px;resize:vertical;line-height:1.55}
+#status{color:#a5f3d0;font-weight:700;font-size:.9rem;margin:17px 0 8px}#status:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#34d399;margin-right:9px;box-shadow:0 0 12px #34d39999}
+small{color:var(--muted);font-size:.8rem;line-height:1.6}
+#photo{display:block;width:100%;max-height:480px;object-fit:contain;margin:18px auto 0;border-radius:16px;border:1px solid var(--line);background:#060b14}
+#answer{white-space:pre-wrap;line-height:1.75;color:#e4ecfb;margin:0;background:#040a146b;border:1px solid #94a3b820;border-radius:14px;padding:17px;min-height:68px}
+.note{margin:18px 4px 0;padding:14px 16px;border:1px solid #60a5fa29;background:#1e406e24;border-radius:14px}
+
+@media(prefers-reduced-motion:reduce){.snowflake{animation-duration:12s!important;animation-iteration-count:infinite!important}}
+@media(max-width:700px){#snow-layer{position:fixed!important;height:100vh;height:100dvh;z-index:99999!important}.snowflake{text-shadow:0 0 7px #fff,0 0 16px #bae6fd,0 0 25px #7dd3fc}}
+@media(max-width:560px){main{width:calc(100% - 22px);padding:24px 0 35px}.logo{width:48px;height:48px;border-radius:15px;font-size:23px}.card{padding:17px;border-radius:18px}.row button{flex:1 1 140px}}
+
+button.secondary{min-height:38px;padding:9px 13px;color:#dbeafe;background:#94a3b817;border:1px solid var(--line);box-shadow:none;font-size:.82rem}
+#image-tools{margin-top:12px}
+.utility-link{display:inline-flex;align-items:center;min-height:38px;padding:8px 13px;border-radius:11px;text-decoration:none;font-size:.82rem;font-weight:700;color:#a5f3fc;background:#164e634d;border:1px solid #67e8f944}
+.answer-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.answer-head .card-heading{margin-bottom:14px}
+#answer{overflow-wrap:anywhere}
+.prompt-presets{gap:6px}button.preset{font-size:.73rem}
+
+
+.history-empty{color:var(--muted);font-size:.9rem;line-height:1.6;margin:4px 0}
+.history-list{display:grid;gap:10px}
+.history-item{width:100%;text-align:left;display:block;padding:14px;border:1px solid var(--line);border-radius:14px;background:#071222a8;color:var(--text);box-shadow:none;min-height:0}
+.history-item:hover{border-color:#67e8f977}
+.history-item .history-question{font-size:.92rem;font-weight:750;line-height:1.45;display:block;margin-bottom:7px}
+.history-item .history-meta{font-size:.75rem;color:var(--muted);font-weight:500;display:block}
+.history-item .history-preview{font-size:.82rem;color:#cbd5e1;font-weight:450;line-height:1.5;display:block;margin-top:8px}
+</style>
+</head>
+<body>
+<div id="snow-layer" aria-hidden="true"></div>
+<main>
+  <header><div class="logo">📷</div><div><h1>ESP32 Vision AI</h1><p>Camera ESP32-S3 · Bluetooth LE · Gemini AI</p></div></header>
+
+  <section class="card">
+    <div class="card-heading"><span class="step">01</span><h3>Kết nối thiết bị</h3></div>
+    <div class="row">
+      <button id="connect">Kết nối ESP32</button>
+      <button id="disconnect" disabled>Ngắt kết nối</button>
+    </div>
+    <p id="status">Chưa kết nối</p>
+    <small>Thiết bị BLE: ESP32-CAM-AI</small>
+  </section>
+
+  <section class="card">
+    <div class="card-heading"><span class="step">02</span><h3>Cấu hình Gemini</h3></div>
+    <label for="key">Gemini API Key</label>
+    <input id="key" type="password" placeholder="Dán API key từ Google AI Studio">
+    <small>Key chỉ được giữ trong bộ nhớ trang hiện tại; không lưu vào localStorage.</small>
+  </section>
+
+  <section class="card">
+    <div class="card-heading"><span class="step">03</span><h3>Chụp ảnh và phân tích</h3></div>
+    <label for="question">Bạn muốn Gemini phân tích điều gì?</label>
+    <textarea id="question">Hãy mô tả chi tiết những gì bạn nhìn thấy trong ảnh bằng tiếng Việt.</textarea>
+    <div class="row">
+      <button id="capture" disabled>📸 Chụp ảnh từ ESP32</button>
+      <button id="ask" disabled>✦ Phân tích bằng Gemini</button>
+    </div>
+    <div id="image-tools" class="row" hidden>
+      <a id="download-photo" class="utility-link" download="esp32-photo.jpg">↓ Tải ảnh</a>
+      <button type="button" id="clear-photo" class="secondary">Xóa ảnh</button>
+    </div>
+    <img id="photo" alt="Ảnh camera sẽ xuất hiện tại đây" hidden>
+  </section>
+
+  <section class="card">
+    <div class="answer-head">
+      <div class="card-heading"><span class="step">04</span><h3>Kết quả phân tích</h3></div>
+      <button type="button" id="copy-answer" class="secondary" disabled>⧉ Sao chép</button>
+    </div>
+    <p id="answer">Câu trả lời của Gemini sẽ xuất hiện ở đây.</p>
+  </section>
+  <section class="card" id="history-card">
+    <div class="answer-head">
+      <div class="card-heading"><span class="step">05</span><h3>Lịch sử trò chuyện</h3></div>
+      <button type="button" id="clear-history" class="secondary">Xóa lịch sử</button>
+    </div>
+    <p id="history-empty" class="history-empty">Chưa có cuộc trò chuyện nào. Các câu hỏi và câu trả lời sẽ được lưu tại đây.</p>
+    <div id="history-list" class="history-list"></div>
+  </section>
+  <div class="note"><small>ℹ️ Cần mở trang bằng HTTPS và dùng Chrome trên Android hoặc Chrome/Edge trên máy tính. Safari trên iPhone hiện không hỗ trợ Web Bluetooth.</small></div>
+</main>
+
+<script>
+// Tuyết rơi: khởi tạo sau khi DOM sẵn sàng, tối ưu cho Safari/iPhone và Android.
+(()=>{
+  const startSnow=()=>{
+    const layer=document.getElementById("snow-layer");
+    if(!layer || layer.dataset.ready==="1") return;
+    layer.dataset.ready="1";
+    const mobile=matchMedia("(max-width: 700px)").matches;
+    const total=mobile?95:120;
+    const frag=document.createDocumentFragment();
+    for(let i=0;i<total;i++){
+      const flake=document.createElement("span");
+      flake.className="snowflake";
+      flake.textContent=i%4===0?"❄":"•";
+      flake.style.setProperty("--x",(Math.random()*100)+"vw");
+      flake.style.setProperty("--size",(i%4===0?12+Math.random()*12:6+Math.random()*9)+"px");
+      flake.style.setProperty("--alpha",(.72+Math.random()*.28).toFixed(2));
+      flake.style.setProperty("--duration",(mobile?6:7)+Math.random()*(mobile?7:11)+"s");
+      flake.style.setProperty("--delay",(-Math.random()*18)+"s");
+      flake.style.setProperty("--drift",(-55+Math.random()*110)+"px");
+      frag.appendChild(flake);
+    }
+    layer.appendChild(frag);
+  };
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",startSnow,{once:true});
+  else startSnow();
+  window.addEventListener("pageshow",()=>{
+    const layer=document.getElementById("snow-layer");
+    if(layer && !layer.children.length){layer.dataset.ready="";startSnow();}
+  });
+})();
+
+// Tiện ích giao diện: câu hỏi mẫu, tải ảnh, xóa ảnh và sao chép kết quả.
+document.querySelectorAll(".preset").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    document.querySelectorAll(".preset").forEach(x=>x.classList.remove("active"));
+    btn.classList.add("active");
+    $("question").value=btn.dataset.prompt;
+  });
+});
+$("clear-photo").onclick=()=>{
+  if($("photo").src) URL.revokeObjectURL($("photo").src);
+  $("photo").removeAttribute("src");
+  $("photo").hidden=true;
+  $("image-tools").hidden=true;
+  jpegBlob=null; imageParts=[]; expectedLength=0; expectedSeq=0; receiving=false;
+  $("ask").disabled=true;
+  $("answer").textContent="Ảnh đã được xóa. Bạn có thể chụp ảnh mới.";
+};
+$("copy-answer").onclick=async()=>{
+  const value=$("answer").textContent.trim();
+  if(!value) return;
+  try{
+    await navigator.clipboard.writeText(value);
+    $("copy-answer").textContent="✓ Đã sao chép";
+    setTimeout(()=>{$("copy-answer").textContent="⧉ Sao chép";},1600);
+  }catch(e){status("Trình duyệt không cho phép sao chép tự động.");}
+};
+
+const SERVICE = "12345678-1234-1234-1234-123456789000";
+const RX_UUID = "12345678-1234-1234-1234-123456789001";
+const TX_UUID = "12345678-1234-1234-1234-123456789002";
+
+let device=null, server=null, rxChar=null, txChar=null;
+let expectedLength=0, expectedSeq=0, imageParts=[], jpegBlob=null;
+let receiving=false;
+
+const $ = id => document.getElementById(id);
+function status(s){ $("status").textContent=s; }
+
+// Lưu lịch sử câu hỏi/câu trả lời trên trình duyệt hiện tại.
+const HISTORY_KEY = "esp32_vision_ai_history_v1";
+let chatHistory = loadHistory();
+
+function loadHistory(){
+  try{
+    const saved=JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+    return Array.isArray(saved) ? saved : [];
+  }catch(e){ return []; }
+}
+function saveHistory(){
+  try{ localStorage.setItem(HISTORY_KEY, JSON.stringify(chatHistory)); }
+  catch(e){ status("Không thể lưu lịch sử (bộ nhớ trình duyệt đã đầy)."); }
+}
+function renderHistory(){
+  const list=$("history-list");
+  list.innerHTML="";
+  $("history-empty").hidden=chatHistory.length>0;
+  [...chatHistory].reverse().forEach((item,reverseIndex)=>{
+    const index=chatHistory.length-1-reverseIndex;
+    const button=document.createElement("button");
+    button.type="button";
+    button.className="history-item";
+    const question=document.createElement("span");
+    question.className="history-question";
+    question.textContent=item.question || "Câu hỏi không có nội dung";
+    const meta=document.createElement("span");
+    meta.className="history-meta";
+    meta.textContent=new Date(item.time).toLocaleString("vi-VN");
+    const preview=document.createElement("span");
+    preview.className="history-preview";
+    preview.textContent=(item.answer || "").slice(0,180)+(item.answer?.length>180?"…":"");
+    button.append(question,meta,preview);
+    button.addEventListener("click",()=>{
+      $("question").value=item.question || "";
+      $("answer").textContent=item.answer || "";
+      $("copy-answer").disabled=!item.answer;
+      document.querySelectorAll(".history-item").forEach(x=>x.classList.remove("selected"));
+      button.classList.add("selected");
+    });
+    list.appendChild(button);
+  });
+}
+$("clear-history").onclick=()=>{
+  if(!chatHistory.length) return;
+  if(!confirm("Bạn có chắc muốn xóa toàn bộ lịch sử trò chuyện?")) return;
+  chatHistory=[];
+  saveHistory();
+  renderHistory();
+};
+renderHistory();
+
+
+$("connect").onclick = async () => {
+  try {
+    if (!navigator.bluetooth) {
+      throw new Error("Trình duyệt không hỗ trợ Web Bluetooth. Hãy dùng Chrome Android hoặc Chrome/Edge máy tính.");
+    }
+    device = await navigator.bluetooth.requestDevice({
+      filters:[{name:"ESP32-CAM-AI"}],
+      optionalServices:[SERVICE]
+    });
+    device.addEventListener("gattserverdisconnected",()=>{
+      status("Đã ngắt kết nối");
+      $("capture").disabled=true; $("ask").disabled=true;
+    });
+    server=await device.gatt.connect();
+    const service=await server.getPrimaryService(SERVICE);
+    rxChar=await service.getCharacteristic(RX_UUID);
+    txChar=await service.getCharacteristic(TX_UUID);
+    await txChar.startNotifications();
+    txChar.addEventListener("characteristicvaluechanged",onNotify);
+    $("capture").disabled=false;
+    status("Đã kết nối: "+device.name);
+    await sendText("STATUS\n");
+  } catch(e){ status("Lỗi: "+e.message); }
+};
+
+$("disconnect").onclick=()=>{ if(device?.gatt?.connected) device.gatt.disconnect(); };
+$("capture").onclick=async()=>{
+  jpegBlob=null; imageParts=[]; expectedLength=0; expectedSeq=0; receiving=false;
+  $("photo").hidden=true; $("ask").disabled=true;
+  $("answer").textContent="Đang chờ ảnh từ ESP32...";
+  await sendText("CAPTURE\n");
+};
+
+async function sendText(text){
+  if(!rxChar) throw new Error("Chưa kết nối BLE");
+  const bytes=new TextEncoder().encode(text);
+  // Keep each GATT write small; UTF-8 byte chunks are reassembled on ESP32.
+  for(let i=0;i<bytes.length;i+=160){
+    await rxChar.writeValueWithResponse(bytes.slice(i,i+160));
+  }
+}
+
+function onNotify(event){
+  const v=new Uint8Array(event.target.value.buffer,event.target.value.byteOffset,event.target.value.byteLength);
+  if(v.length===4 && String.fromCharCode(...v)==="DONE"){
+    finishImage(); return;
+  }
+  if(v.length>=8 && v[0]===0xA5 && v[1]===0x5A){
+    const total=(v[2]|(v[3]<<8)|(v[4]<<16)|(v[5]<<24))>>>0;
+    const seq=v[6]|(v[7]<<8);
+    if(seq===0){
+      expectedLength=total; expectedSeq=0; imageParts=[]; receiving=true;
+    }
+    if(!receiving || seq!==expectedSeq || total!==expectedLength){
+      receiving=false; imageParts=[]; status("Gói BLE thiếu/sai thứ tự. Hãy chụp lại."); return;
+    }
+    imageParts.push(v.slice(8));
+    expectedSeq++;
+    status("Đang nhận ảnh: "+Math.min(imageParts.reduce((n,p)=>n+p.length,0),expectedLength)+" / "+expectedLength+" byte");
+  }
+}
+
+function finishImage(){
+  receiving=false;
+  const size=imageParts.reduce((n,p)=>n+p.length,0);
+  if(!expectedLength || size!==expectedLength){
+    status("Ảnh chưa nhận đủ ("+size+"/"+expectedLength+"). Hãy chụp lại.");
+    return;
+  }
+  jpegBlob=new Blob(imageParts,{type:"image/jpeg"});
+  const photoUrl=URL.createObjectURL(jpegBlob);
+  $("photo").src=photoUrl;
+  $("download-photo").href=photoUrl;
+  $("image-tools").hidden=false;
+  $("photo").hidden=false;
+  $("ask").disabled=false;
+  status("Đã nhận ảnh ("+size+" byte). Có thể hỏi Gemini.");
+}
+
+$("ask").onclick=async()=>{
+  const key=$("key").value.trim();
+  if(!key){alert("Hãy nhập Gemini API Key.");return;}
+  if(!jpegBlob){alert("Hãy chụp ảnh trước.");return;}
+  $("ask").disabled=true;
+  $("copy-answer").disabled=true;
+  $("answer").textContent="Gemini đang phân tích ảnh...";
+  try{
+    const b64=await blobToBase64(jpegBlob);
+    const prompt=$("question").value.trim() || "Mô tả ảnh bằng tiếng Việt.";
+    const response=await fetch(
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent",
+      {
+        method:"POST",
+        headers:{"Content-Type":"application/json","x-goog-api-key":key},
+        body:JSON.stringify({
+          contents:[{parts:[
+            {text:prompt},
+            {inline_data:{mime_type:"image/jpeg",data:b64}}
+          ]}]
+        })
+      }
+    );
+    const data=await response.json();
+    if(!response.ok) throw new Error(data.error?.message || "Gemini API HTTP "+response.status);
+    const answer=(data.candidates?.[0]?.content?.parts||[])
+      .map(p=>p.text||"").join("\n").trim();
+    if(!answer) throw new Error("Gemini không trả về nội dung văn bản.");
+    $("answer").textContent=answer;
+    $("copy-answer").disabled=false;
+    chatHistory.push({question:prompt,answer,time:Date.now()});
+    if(chatHistory.length>100) chatHistory=chatHistory.slice(-100);
+    saveHistory();
+    renderHistory();
+    // TFT's built-in font is ASCII-only; ESP32 transliterates Vietnamese for its screen.
+    await sendText("TXT:"+answer.replace(/\r/g," ")+"\n");
+    status("Gemini đã trả lời và gửi kết quả về TFT.");
+  }catch(e){
+    $("answer").textContent="Lỗi: "+e.message;
+    status("Không thể hoàn tất yêu cầu.");
+  }finally{$("ask").disabled=false;}
+};
+
+function blobToBase64(blob){
+  return new Promise((resolve,reject)=>{
+    const r=new FileReader();
+    r.onload=()=>resolve(String(r.result).split(",")[1]);
+    r.onerror=reject;
+    r.readAsDataURL(blob);
+  });
+}
+</script>
+</body>
+</html>
